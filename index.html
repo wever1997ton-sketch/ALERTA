@@ -1,0 +1,1491 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mapa Seguro</title>
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  >
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.css"
+  >
+  <style>
+    :root {
+      --bg: #eef4f1;
+      --panel: #fbf9f2;
+      --panel-strong: #f4efe1;
+      --ink: #20312d;
+      --muted: #596864;
+      --accent: #176b87;
+      --accent-strong: #0f4c5c;
+      --danger: #bb3e03;
+      --danger-soft: rgba(187, 62, 3, 0.16);
+      --safe: #2a9d8f;
+      --border: rgba(32, 49, 45, 0.12);
+      --shadow: 0 18px 50px rgba(20, 35, 30, 0.10);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(23, 107, 135, 0.14), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(42, 157, 143, 0.18), transparent 26%),
+        linear-gradient(160deg, #eaf3ef 0%, #f8f5eb 100%);
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: minmax(320px, 390px) minmax(0, 1fr);
+      gap: 18px;
+      padding: 18px;
+      min-height: 100vh;
+      max-width: 1520px;
+      margin: 0 auto;
+      align-items: start;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      background: rgba(251, 249, 242, 0.94);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(8px);
+      overflow-y: auto;
+      position: sticky;
+      top: 18px;
+      max-height: calc(100vh - 36px);
+    }
+
+    .brand {
+      margin-bottom: 0;
+    }
+
+    .brand-card {
+      padding: 22px;
+      border-radius: 22px;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(244, 239, 225, 0.92)),
+        linear-gradient(120deg, rgba(23, 107, 135, 0.06), rgba(42, 157, 143, 0.05));
+      border: 1px solid var(--border);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(23, 107, 135, 0.10);
+      color: var(--accent-strong);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .brand h1 {
+      margin: 0 0 6px;
+      font-size: 1.8rem;
+    }
+
+    .brand p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .section {
+      padding: 16px;
+      border-radius: var(--radius);
+      background: var(--panel);
+      border: 1px solid var(--border);
+    }
+
+    .section h2,
+    .section h3 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+    }
+
+    .mode-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .split-two {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .inline-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      width: 100%;
+      font: inherit;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: transform 0.18s ease, opacity 0.18s ease, background 0.18s ease;
+    }
+
+    button:hover {
+      transform: translateY(-1px);
+    }
+
+    button.secondary {
+      background: white;
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: white;
+    }
+
+    button.warn {
+      background: var(--danger);
+      color: white;
+    }
+
+    button.active {
+      background: var(--accent-strong);
+      color: white;
+      box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.15);
+    }
+
+    .stack {
+      display: grid;
+      gap: 10px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+      color: var(--muted);
+    }
+
+    input,
+    textarea,
+    select {
+      border: 1px solid rgba(32, 49, 45, 0.18);
+      background: white;
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: var(--ink);
+    }
+
+    textarea {
+      min-height: 86px;
+      resize: vertical;
+    }
+
+    .helper {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .status {
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--panel-strong);
+      border: 1px solid var(--border);
+      font-size: 0.94rem;
+      line-height: 1.45;
+    }
+
+    .status.safe {
+      background: rgba(42, 157, 143, 0.12);
+      border-color: rgba(42, 157, 143, 0.25);
+    }
+
+    .status.warn {
+      background: rgba(187, 62, 3, 0.10);
+      border-color: rgba(187, 62, 3, 0.22);
+    }
+
+    .map-panel {
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      min-height: calc(100vh - 36px);
+      background: white;
+      display: block;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      min-height: calc(100vh - 36px);
+    }
+
+    .floating-card {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      z-index: 700;
+      width: min(360px, calc(100% - 32px));
+      padding: 16px;
+      border-radius: 20px;
+      background: rgba(251, 249, 242, 0.92);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(10px);
+      max-height: calc(100% - 32px);
+      overflow: hidden;
+    }
+
+    .floating-card h3 {
+      margin: 0 0 10px;
+      font-size: 1rem;
+    }
+
+    .list {
+      display: grid;
+      gap: 10px;
+      max-height: 270px;
+      overflow-y: auto;
+    }
+
+    .card-item {
+      padding: 12px;
+      border-radius: 14px;
+      background: white;
+      border: 1px solid var(--border);
+    }
+
+    .card-item strong {
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .chip {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      background: var(--danger-soft);
+      color: var(--danger);
+      margin-bottom: 8px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .legend {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .legend span::before {
+      content: "";
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      margin-right: 6px;
+      vertical-align: -1px;
+    }
+
+    .legend .flood::before {
+      background: rgba(187, 62, 3, 0.35);
+      border: 1px solid rgba(187, 62, 3, 0.7);
+    }
+
+    .legend .route::before {
+      background: rgba(23, 107, 135, 0.75);
+    }
+
+    .legend .alert::before {
+      background: rgba(255, 183, 3, 0.95);
+      border-radius: 50%;
+    }
+
+    @media (max-width: 980px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+        gap: 14px;
+        padding: 14px;
+      }
+
+      .sidebar {
+        position: static;
+        max-height: none;
+      }
+
+      .map-panel {
+        display: block;
+        min-height: auto;
+        overflow: visible;
+      }
+
+      #map {
+        min-height: 58vh;
+        height: 58vh;
+      }
+
+      .floating-card {
+        position: static;
+        width: auto;
+        margin: 12px;
+        max-height: none;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .sidebar {
+        padding: 16px;
+      }
+
+      .brand-card {
+        padding: 18px;
+      }
+
+      .mode-toggle,
+      .split-two,
+      .inline-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .section {
+        padding: 14px;
+      }
+
+      #map {
+        min-height: 54vh;
+        height: 54vh;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand brand-card">
+        <span class="eyebrow">OpenStreetMap + rotas seguras</span>
+        <h1>Mapa Seguro</h1>
+        <p>Mapa interativo com OpenStreetMap para desenhar áreas de inundação, publicar alertas e calcular uma rota mais segura para o usuário.</p>
+      </div>
+
+      <section class="section">
+        <h2>Modo de uso</h2>
+        <div class="mode-toggle">
+          <button id="adminModeBtn" class="secondary" type="button">Administrador</button>
+          <button id="userModeBtn" class="secondary" type="button">Usuário</button>
+        </div>
+        <p class="helper">No modo administrador você desenha polígonos e publica alertas. No modo usuário a edição some e ficam apenas as visualizações e a rota segura.</p>
+      </section>
+
+      <section id="authPanel" class="section stack">
+        <h2>Acesso do administrador</h2>
+
+        <div id="unlockPasswordBox" class="stack hidden">
+          <div class="status warn">
+            O projeto sai com uma senha padrão já ativa. Depois de entrar, você pode trocar essa senha neste próprio navegador.
+          </div>
+          <div>
+            <label for="adminPassword">Senha do administrador</label>
+            <input id="adminPassword" type="password" placeholder="Digite a senha">
+          </div>
+          <button id="unlockAdminBtn" class="primary" type="button">Entrar no modo administrador</button>
+        </div>
+
+        <div id="sessionBox" class="stack hidden">
+          <div class="status safe">
+            Modo administrador liberado neste navegador.
+          </div>
+          <div class="split-two">
+            <div>
+              <label for="newPassword">Nova senha</label>
+              <input id="newPassword" type="password" placeholder="Digite uma nova senha">
+            </div>
+            <div>
+              <label for="confirmPassword">Confirmar nova senha</label>
+              <input id="confirmPassword" type="password" placeholder="Repita a nova senha">
+            </div>
+          </div>
+          <div class="inline-actions">
+            <button id="savePasswordBtn" class="primary" type="button">Atualizar senha</button>
+            <button id="resetDefaultPasswordBtn" class="secondary" type="button">Restaurar padrão</button>
+          </div>
+          <button id="lockAdminBtn" class="secondary" type="button">Bloquear administrador</button>
+        </div>
+
+        <p class="helper">Esta é uma proteção simples no navegador. Para segurança real entre vários usuários e dispositivos, o ideal é usar backend com login.</p>
+      </section>
+
+      <section id="adminPanel" class="section stack">
+        <h2>Painel do administrador</h2>
+        <div>
+          <label for="zoneName">Nome da próxima área</label>
+          <input id="zoneName" type="text" placeholder="Ex.: Mancha de inundação - Centro">
+        </div>
+        <div>
+          <label for="zoneSeverity">Nível de risco</label>
+          <select id="zoneSeverity">
+            <option value="alto">Alto</option>
+            <option value="medio">Médio</option>
+            <option value="baixo">Baixo</option>
+          </select>
+        </div>
+        <div class="status">
+          Use o ícone de desenho no mapa para criar um polígono. O nome e o risco definidos aqui serão aplicados na próxima área desenhada.
+        </div>
+
+        <div class="stack">
+          <h3>Novo alerta</h3>
+          <div>
+            <label for="alertTitle">Título do alerta</label>
+            <input id="alertTitle" type="text" placeholder="Ex.: Ponte interditada">
+          </div>
+          <div>
+            <label for="alertMessage">Mensagem</label>
+            <textarea id="alertMessage" placeholder="Explique rapidamente o motivo do alerta."></textarea>
+          </div>
+          <button id="placeAlertBtn" class="primary" type="button">Adicionar alerta clicando no mapa</button>
+          <p class="helper">Depois de clicar no botão, clique em qualquer ponto do mapa para posicionar o alerta.</p>
+        </div>
+
+        <div class="stack">
+          <h3>Dados</h3>
+          <button id="exportBtn" class="secondary" type="button">Exportar dados</button>
+          <button id="importBtn" class="secondary" type="button">Importar dados</button>
+          <button id="clearBtn" class="warn" type="button">Limpar tudo</button>
+          <input id="importInput" class="hidden" type="file" accept="application/json">
+        </div>
+      </section>
+
+      <section id="userPanel" class="section stack hidden">
+        <h2>Painel do usuário</h2>
+        <div class="status safe">
+          Defina origem e destino clicando nos botões abaixo e depois no mapa. A rota vai tentar contornar as áreas de inundação salvas pelo administrador.
+        </div>
+        <div class="stack">
+          <button id="setStartBtn" class="secondary" type="button">Marcar origem</button>
+          <button id="setEndBtn" class="secondary" type="button">Marcar destino</button>
+          <button id="routeBtn" class="primary" type="button">Calcular rota segura</button>
+          <button id="clearRouteBtn" class="secondary" type="button">Limpar rota</button>
+        </div>
+      </section>
+
+      <section class="section stack">
+        <h2>Situação atual</h2>
+        <div id="statusBox" class="status">Pronto para editar o mapa.</div>
+        <div class="legend">
+          <span class="flood">mancha de inundação</span>
+          <span class="alert">alerta</span>
+          <span class="route">rota sugerida</span>
+        </div>
+      </section>
+    </aside>
+
+    <main class="map-panel">
+      <div id="map"></div>
+      <div class="floating-card">
+        <h3>Alertas ativos</h3>
+        <div id="alertList" class="list"></div>
+      </div>
+    </main>
+  </div>
+
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
+  <script src="https://unpkg.com/@turf/turf@7.2.0/turf.min.js"></script>
+  <script>
+    const API_STATE_URL = "/api/state";
+    const API_ADMIN_LOGIN_URL = "/api/admin/login";
+    const API_ADMIN_SESSION_URL = "/api/admin/session";
+    const API_ADMIN_PASSWORD_URL = "/api/admin/password";
+    const API_ADMIN_PASSWORD_RESET_URL = "/api/admin/password/reset";
+    const ADMIN_SESSION_KEY = "mapa-seguro-admin-session-v1";
+    const POLL_INTERVAL_MS = 5000;
+    const DEFAULT_VIEW = { center: [-3.7319, -38.5267], zoom: 12 };
+    const dataStore = { zones: [], alerts: [] };
+    let adminToken = sessionStorage.getItem(ADMIN_SESSION_KEY) || "";
+    let adminUnlocked = false;
+    let currentMode = "user";
+    let placementMode = null;
+    let routeLine = null;
+    let helperLine = null;
+    let startMarker = null;
+    let endMarker = null;
+    let lastUpdatedAt = null;
+    let syncInFlight = false;
+
+    const map = L.map("map").setView(DEFAULT_VIEW.center, DEFAULT_VIEW.zoom);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
+
+    const alertLayer = L.featureGroup().addTo(map);
+    const drawnItems = L.featureGroup().addTo(map);
+
+    const drawControl = new L.Control.Draw({
+      position: "topleft",
+      edit: {
+        featureGroup: drawnItems,
+        remove: true
+      },
+      draw: {
+        polyline: false,
+        rectangle: false,
+        circle: false,
+        marker: false,
+        circlemarker: false,
+        polygon: {
+          allowIntersection: false,
+          showArea: true,
+          shapeOptions: {
+            color: "#bb3e03",
+            fillColor: "#bb3e03",
+            fillOpacity: 0.22
+          }
+        }
+      }
+    });
+    map.addControl(drawControl);
+
+    const adminModeBtn = document.getElementById("adminModeBtn");
+    const userModeBtn = document.getElementById("userModeBtn");
+    const authPanel = document.getElementById("authPanel");
+    const unlockPasswordBox = document.getElementById("unlockPasswordBox");
+    const sessionBox = document.getElementById("sessionBox");
+    const newPasswordInput = document.getElementById("newPassword");
+    const confirmPasswordInput = document.getElementById("confirmPassword");
+    const adminPasswordInput = document.getElementById("adminPassword");
+    const savePasswordBtn = document.getElementById("savePasswordBtn");
+    const resetDefaultPasswordBtn = document.getElementById("resetDefaultPasswordBtn");
+    const unlockAdminBtn = document.getElementById("unlockAdminBtn");
+    const lockAdminBtn = document.getElementById("lockAdminBtn");
+    const adminPanel = document.getElementById("adminPanel");
+    const userPanel = document.getElementById("userPanel");
+    const zoneNameInput = document.getElementById("zoneName");
+    const zoneSeverityInput = document.getElementById("zoneSeverity");
+    const alertTitleInput = document.getElementById("alertTitle");
+    const alertMessageInput = document.getElementById("alertMessage");
+    const placeAlertBtn = document.getElementById("placeAlertBtn");
+    const exportBtn = document.getElementById("exportBtn");
+    const importBtn = document.getElementById("importBtn");
+    const importInput = document.getElementById("importInput");
+    const clearBtn = document.getElementById("clearBtn");
+    const setStartBtn = document.getElementById("setStartBtn");
+    const setEndBtn = document.getElementById("setEndBtn");
+    const routeBtn = document.getElementById("routeBtn");
+    const clearRouteBtn = document.getElementById("clearRouteBtn");
+    const statusBox = document.getElementById("statusBox");
+    const alertList = document.getElementById("alertList");
+
+    adminModeBtn.addEventListener("click", () => setMode("admin"));
+    userModeBtn.addEventListener("click", () => setMode("user"));
+    savePasswordBtn.addEventListener("click", updateAdminPassword);
+    resetDefaultPasswordBtn.addEventListener("click", restoreDefaultPassword);
+    unlockAdminBtn.addEventListener("click", unlockAdminMode);
+    lockAdminBtn.addEventListener("click", lockAdminMode);
+    adminPasswordInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        unlockAdminMode();
+      }
+    });
+    confirmPasswordInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        updateAdminPassword();
+      }
+    });
+
+    placeAlertBtn.addEventListener("click", () => {
+      const title = alertTitleInput.value.trim();
+      const message = alertMessageInput.value.trim();
+
+      if (!title || !message) {
+        setStatus("Preencha o título e a mensagem do alerta antes de posicioná-lo no mapa.", "warn");
+        return;
+      }
+
+      placementMode = "alert";
+      setStatus("Clique no mapa para posicionar o novo alerta.", "safe");
+    });
+
+    exportBtn.addEventListener("click", exportData);
+    importBtn.addEventListener("click", () => importInput.click());
+    importInput.addEventListener("change", importData);
+
+    clearBtn.addEventListener("click", async () => {
+      const ok = window.confirm("Deseja realmente apagar todas as áreas e alertas?");
+      if (!ok) {
+        return;
+      }
+
+      const previousZones = cloneZones();
+      const previousAlerts = cloneAlerts();
+      dataStore.zones = [];
+      dataStore.alerts = [];
+      renderAll();
+      const saved = await persistSharedState("Todos os dados foram removidos.");
+      if (!saved) {
+        dataStore.zones = previousZones;
+        dataStore.alerts = previousAlerts;
+        renderAll();
+      }
+    });
+
+    setStartBtn.addEventListener("click", () => {
+      placementMode = "start";
+      setStatus("Clique no mapa para marcar a origem.", "safe");
+    });
+
+    setEndBtn.addEventListener("click", () => {
+      placementMode = "end";
+      setStatus("Clique no mapa para marcar o destino.", "safe");
+    });
+
+    routeBtn.addEventListener("click", calculateSafeRoute);
+    clearRouteBtn.addEventListener("click", clearRoute);
+
+    map.on(L.Draw.Event.CREATED, async (event) => {
+      if (currentMode !== "admin") {
+        return;
+      }
+
+      const layer = event.layer;
+      const id = createId();
+      const zoneName = zoneNameInput.value.trim() || `Área de risco ${dataStore.zones.length + 1}`;
+      const severity = zoneSeverityInput.value;
+      const latlngs = flattenLatLngs(layer.getLatLngs()[0]);
+      const zone = { id, name: zoneName, severity, points: latlngs };
+      const previousZones = cloneZones();
+
+      dataStore.zones.push(zone);
+      renderAll();
+      const saved = await persistSharedState(`Área "${zone.name}" adicionada com sucesso.`);
+      if (!saved) {
+        dataStore.zones = previousZones;
+        renderAll();
+      }
+    });
+
+    map.on(L.Draw.Event.EDITED, async (event) => {
+      if (currentMode !== "admin") {
+        return;
+      }
+
+      const previousZones = cloneZones();
+      event.layers.eachLayer((layer) => {
+        const zoneId = layer.options.zoneId;
+        const zone = dataStore.zones.find((item) => item.id === zoneId);
+        if (!zone) {
+          return;
+        }
+
+        zone.points = flattenLatLngs(layer.getLatLngs()[0]);
+      });
+
+      renderAll();
+      const saved = await persistSharedState("Áreas atualizadas.");
+      if (!saved) {
+        dataStore.zones = previousZones;
+        renderAll();
+      }
+    });
+
+    map.on(L.Draw.Event.DELETED, async (event) => {
+      if (currentMode !== "admin") {
+        return;
+      }
+
+      const previousZones = cloneZones();
+      const removedIds = [];
+      event.layers.eachLayer((layer) => {
+        if (layer.options.zoneId) {
+          removedIds.push(layer.options.zoneId);
+        }
+      });
+
+      dataStore.zones = dataStore.zones.filter((zone) => !removedIds.includes(zone.id));
+      renderAll();
+      const saved = await persistSharedState("Áreas removidas.");
+      if (!saved) {
+        dataStore.zones = previousZones;
+        renderAll();
+      }
+    });
+
+    map.on("click", (event) => {
+      if (placementMode === "alert" && currentMode === "admin") {
+        addAlertAt(event.latlng);
+        return;
+      }
+
+      if (placementMode === "start" && currentMode === "user") {
+        setRoutePoint("start", event.latlng);
+        return;
+      }
+
+      if (placementMode === "end" && currentMode === "user") {
+        setRoutePoint("end", event.latlng);
+      }
+    });
+
+    initApp();
+
+    async function initApp() {
+      renderAll();
+      await restoreAdminSession();
+      refreshAuthUi();
+      await loadSharedState();
+      setMode("user");
+      window.setInterval(() => {
+        loadSharedState({ background: true });
+      }, POLL_INTERVAL_MS);
+    }
+
+    function renderAll() {
+      alertLayer.clearLayers();
+      drawnItems.clearLayers();
+      renderZones();
+      renderAlerts();
+      refreshAlertList();
+    }
+
+    function renderZones() {
+      dataStore.zones.forEach((zone) => {
+        const editablePolygon = L.polygon(zone.points, {
+          ...zoneStyle(zone.severity),
+          zoneId: zone.id
+        }).bindPopup(`<strong>${escapeHtml(zone.name)}</strong><br>Risco: ${escapeHtml(zone.severity)}`);
+
+        drawnItems.addLayer(editablePolygon);
+      });
+    }
+
+    function renderAlerts() {
+      dataStore.alerts.forEach((alert) => {
+        const marker = L.circleMarker([alert.lat, alert.lng], {
+          radius: 8,
+          color: "#9c6644",
+          weight: 2,
+          fillColor: "#ffb703",
+          fillOpacity: 0.95
+        }).bindPopup(
+          `<strong>${escapeHtml(alert.title)}</strong><br>${escapeHtml(alert.message)}`
+        );
+
+        marker.on("contextmenu", async () => {
+          if (currentMode !== "admin") {
+            return;
+          }
+
+          const ok = window.confirm(`Remover o alerta "${alert.title}"?`);
+          if (!ok) {
+            return;
+          }
+
+          const previousAlerts = cloneAlerts();
+          dataStore.alerts = dataStore.alerts.filter((item) => item.id !== alert.id);
+          renderAll();
+          const saved = await persistSharedState(`Alerta "${alert.title}" removido.`);
+          if (!saved) {
+            dataStore.alerts = previousAlerts;
+            renderAll();
+          }
+        });
+
+        alertLayer.addLayer(marker);
+      });
+    }
+
+    function refreshAlertList() {
+      if (!dataStore.alerts.length) {
+        alertList.innerHTML = '<div class="card-item">Nenhum alerta ativo no momento.</div>';
+        return;
+      }
+
+      alertList.innerHTML = dataStore.alerts
+        .map((alert) => `
+          <div class="card-item">
+            <span class="chip">alerta</span>
+            <strong>${escapeHtml(alert.title)}</strong>
+            <div>${escapeHtml(alert.message)}</div>
+          </div>
+        `)
+        .join("");
+    }
+
+    function setMode(mode) {
+      if (mode === "admin" && !adminUnlocked) {
+        currentMode = "user";
+        refreshAuthUi();
+        setStatus("O modo administrador está bloqueado. Digite a senha para liberar o acesso.", "warn");
+        return;
+      }
+
+      currentMode = mode;
+      placementMode = null;
+
+      const isAdmin = mode === "admin";
+      adminModeBtn.classList.toggle("active", isAdmin);
+      userModeBtn.classList.toggle("active", !isAdmin);
+      adminPanel.classList.toggle("hidden", !isAdmin);
+      userPanel.classList.toggle("hidden", isAdmin);
+
+      const drawToolbar = document.querySelector(".leaflet-draw");
+      const editToolbar = document.querySelector(".leaflet-control-container .leaflet-draw-section:last-child");
+      if (drawToolbar) {
+        drawToolbar.style.display = isAdmin ? "" : "none";
+      }
+      if (editToolbar) {
+        editToolbar.style.display = isAdmin ? "" : "none";
+      }
+
+      if (isAdmin) {
+        setStatus("Pronto para editar o mapa.", "safe");
+      } else {
+        setStatus("Modo usuário ativo. Escolha origem e destino para calcular uma rota mais segura.", "safe");
+      }
+
+      refreshAuthUi();
+    }
+
+    async function addAlertAt(latlng) {
+      const alert = {
+        id: createId(),
+        title: alertTitleInput.value.trim(),
+        message: alertMessageInput.value.trim(),
+        lat: latlng.lat,
+        lng: latlng.lng
+      };
+      const previousAlerts = cloneAlerts();
+
+      dataStore.alerts.push(alert);
+      renderAll();
+      const saved = await persistSharedState(`Alerta "${alert.title}" salvo no mapa.`);
+      if (!saved) {
+        dataStore.alerts = previousAlerts;
+        renderAll();
+        return;
+      }
+
+      placementMode = null;
+      alertTitleInput.value = "";
+      alertMessageInput.value = "";
+    }
+
+    function setRoutePoint(type, latlng) {
+      placementMode = null;
+
+      if (type === "start") {
+        if (startMarker) {
+          map.removeLayer(startMarker);
+        }
+        startMarker = L.marker(latlng).addTo(map).bindPopup("Origem").openPopup();
+        setStatus("Origem marcada. Agora defina o destino.", "safe");
+      } else {
+        if (endMarker) {
+          map.removeLayer(endMarker);
+        }
+        endMarker = L.marker(latlng).addTo(map).bindPopup("Destino").openPopup();
+        setStatus("Destino marcado. Você já pode calcular a rota.", "safe");
+      }
+    }
+
+    function clearRoute() {
+      if (routeLine) {
+        map.removeLayer(routeLine);
+        routeLine = null;
+      }
+      if (helperLine) {
+        map.removeLayer(helperLine);
+        helperLine = null;
+      }
+      if (startMarker) {
+        map.removeLayer(startMarker);
+        startMarker = null;
+      }
+      if (endMarker) {
+        map.removeLayer(endMarker);
+        endMarker = null;
+      }
+      setStatus("Rota e marcadores removidos.", "warn");
+    }
+
+    async function calculateSafeRoute() {
+      if (!startMarker || !endMarker) {
+        setStatus("Defina origem e destino antes de calcular a rota.", "warn");
+        return;
+      }
+
+      const start = startMarker.getLatLng();
+      const end = endMarker.getLatLng();
+
+      if (pointInsideFlood(start) || pointInsideFlood(end)) {
+        setStatus("Origem ou destino estão dentro de uma mancha de inundação. Marque pontos fora da área bloqueada.", "warn");
+        return;
+      }
+
+      try {
+        setStatus("Calculando rota segura...", "safe");
+        const safePath = buildSafePath(start, end);
+
+        if (!safePath || safePath.length < 2) {
+          setStatus("Não foi possível encontrar um caminho seguro com os polígonos atuais.", "warn");
+          return;
+        }
+
+        const routeCoordinates = await buildRouteGeometry(safePath);
+        drawRoute(routeCoordinates, safePath);
+        setStatus("Rota sugerida gerada. Trechos tracejados indicam aproximação quando não foi possível encaixar perfeitamente na malha viária.", "safe");
+      } catch (error) {
+        console.error(error);
+        setStatus("Ocorreu um erro ao calcular a rota. Tente novamente.", "warn");
+      }
+    }
+
+    function drawRoute(routeCoordinates, safePath) {
+      if (routeLine) {
+        map.removeLayer(routeLine);
+      }
+      if (helperLine) {
+        map.removeLayer(helperLine);
+      }
+
+      routeLine = L.polyline(routeCoordinates, {
+        color: "#176b87",
+        weight: 5,
+        opacity: 0.92
+      }).addTo(map);
+
+      helperLine = L.polyline(safePath, {
+        color: "#2a9d8f",
+        weight: 2,
+        opacity: 0.8,
+        dashArray: "6 8"
+      }).addTo(map);
+
+      map.fitBounds(routeLine.getBounds(), { padding: [30, 30] });
+    }
+
+    function buildSafePath(start, end) {
+      if (!pathIntersectsFloods([start, end])) {
+        return [start, end];
+      }
+
+      const nodes = collectSafeNodes(start, end);
+      const graph = buildVisibilityGraph(nodes);
+      return shortestPath(graph, 0, 1);
+    }
+
+    function collectSafeNodes(start, end) {
+      const nodes = [start, end];
+
+      dataStore.zones.forEach((zone) => {
+        const expanded = expandPolygon(zone.points);
+        expanded.forEach((point) => nodes.push(L.latLng(point[0], point[1])));
+
+        const bounds = L.latLngBounds(zone.points);
+        const padLat = Math.max((bounds.getNorth() - bounds.getSouth()) * 0.20, 0.003);
+        const padLng = Math.max((bounds.getEast() - bounds.getWest()) * 0.20, 0.003);
+        const corners = [
+          [bounds.getNorth() + padLat, bounds.getWest() - padLng],
+          [bounds.getNorth() + padLat, bounds.getEast() + padLng],
+          [bounds.getSouth() - padLat, bounds.getEast() + padLng],
+          [bounds.getSouth() - padLat, bounds.getWest() - padLng]
+        ];
+        corners.forEach((point) => nodes.push(L.latLng(point[0], point[1])));
+      });
+
+      return dedupeNodes(nodes).filter((node, index) => index < 2 || !pointInsideFlood(node));
+    }
+
+    function expandPolygon(points) {
+      const centroid = points.reduce(
+        (acc, point) => ({ lat: acc.lat + point[0], lng: acc.lng + point[1] }),
+        { lat: 0, lng: 0 }
+      );
+      centroid.lat /= points.length;
+      centroid.lng /= points.length;
+
+      return points.map(([lat, lng]) => {
+        const deltaLat = lat - centroid.lat;
+        const deltaLng = lng - centroid.lng;
+        const latPadding = Math.sign(deltaLat || 1) * Math.max(Math.abs(deltaLat) * 0.22, 0.0025);
+        const lngPadding = Math.sign(deltaLng || 1) * Math.max(Math.abs(deltaLng) * 0.22, 0.0025);
+        return [lat + latPadding, lng + lngPadding];
+      });
+    }
+
+    function dedupeNodes(nodes) {
+      const result = [];
+      nodes.forEach((node) => {
+        const exists = result.some((item) => distanceMeters(item, node) < 25);
+        if (!exists) {
+          result.push(L.latLng(node.lat, node.lng));
+        }
+      });
+      return result;
+    }
+
+    function buildVisibilityGraph(nodes) {
+      const graph = nodes.map((node) => ({ node, edges: [] }));
+
+      for (let i = 0; i < nodes.length; i += 1) {
+        for (let j = i + 1; j < nodes.length; j += 1) {
+          if (!pathIntersectsFloods([nodes[i], nodes[j]])) {
+            const weight = distanceMeters(nodes[i], nodes[j]);
+            graph[i].edges.push({ to: j, weight });
+            graph[j].edges.push({ to: i, weight });
+          }
+        }
+      }
+
+      return graph;
+    }
+
+    function shortestPath(graph, startIndex, endIndex) {
+      const distances = new Array(graph.length).fill(Infinity);
+      const previous = new Array(graph.length).fill(null);
+      const visited = new Set();
+      distances[startIndex] = 0;
+
+      while (visited.size < graph.length) {
+        let current = null;
+        let smallest = Infinity;
+
+        for (let i = 0; i < distances.length; i += 1) {
+          if (!visited.has(i) && distances[i] < smallest) {
+            smallest = distances[i];
+            current = i;
+          }
+        }
+
+        if (current === null) {
+          break;
+        }
+
+        if (current === endIndex) {
+          break;
+        }
+
+        visited.add(current);
+        graph[current].edges.forEach((edge) => {
+          const nextDistance = distances[current] + edge.weight;
+          if (nextDistance < distances[edge.to]) {
+            distances[edge.to] = nextDistance;
+            previous[edge.to] = current;
+          }
+        });
+      }
+
+      if (!Number.isFinite(distances[endIndex])) {
+        return null;
+      }
+
+      const path = [];
+      let current = endIndex;
+      while (current !== null) {
+        path.unshift(graph[current].node);
+        current = previous[current];
+      }
+      return path;
+    }
+
+    async function buildRouteGeometry(points) {
+      const coordinates = [];
+
+      for (let i = 0; i < points.length - 1; i += 1) {
+        let safeSegment = [[points[i].lat, points[i].lng], [points[i + 1].lat, points[i + 1].lng]];
+
+        try {
+          const segment = await fetchRoadSegment(points[i], points[i + 1]);
+          const segmentLatLngs = segment.map(([lng, lat]) => [lat, lng]);
+          if (!pathIntersectsFloods(segmentLatLngs)) {
+            safeSegment = segmentLatLngs;
+          }
+        } catch (error) {
+          console.warn("Trecho aproximado usado por falha no roteamento.", error);
+        }
+
+        if (i > 0) {
+          safeSegment.shift();
+        }
+        coordinates.push(...safeSegment);
+      }
+
+      return coordinates;
+    }
+
+    async function fetchRoadSegment(start, end) {
+      const url = new URL(`https://router.project-osrm.org/route/v1/driving/${start.lng},${start.lat};${end.lng},${end.lat}`);
+      url.searchParams.set("overview", "full");
+      url.searchParams.set("geometries", "geojson");
+      url.searchParams.set("steps", "false");
+
+      const response = await fetch(url.toString());
+      if (!response.ok) {
+        throw new Error("Falha ao consultar o roteador.");
+      }
+
+      const payload = await response.json();
+      if (!payload.routes || !payload.routes.length) {
+        throw new Error("Nenhuma rota retornada pelo roteador.");
+      }
+
+      return payload.routes[0].geometry.coordinates;
+    }
+
+    function pathIntersectsFloods(points) {
+      const line = turf.lineString(points.map((point) => [point.lng ?? point[1], point.lat ?? point[0]]));
+      return dataStore.zones.some((zone) => {
+        const polygon = turf.polygon([
+          zone.points.map(([lat, lng]) => [lng, lat]).concat([[zone.points[0][1], zone.points[0][0]]])
+        ]);
+        return turf.booleanIntersects(line, polygon);
+      });
+    }
+
+    function pointInsideFlood(point) {
+      const turfPoint = turf.point([point.lng, point.lat]);
+      return dataStore.zones.some((zone) => {
+        const polygon = turf.polygon([
+          zone.points.map(([lat, lng]) => [lng, lat]).concat([[zone.points[0][1], zone.points[0][0]]])
+        ]);
+        return turf.booleanPointInPolygon(turfPoint, polygon);
+      });
+    }
+
+    function distanceMeters(a, b) {
+      return map.distance(a, b);
+    }
+
+    function flattenLatLngs(latlngs) {
+      return latlngs.map((point) => [point.lat, point.lng]);
+    }
+
+    function zoneStyle(severity) {
+      const fill = severity === "alto"
+        ? "#bb3e03"
+        : severity === "medio"
+          ? "#ca6702"
+          : "#ee9b00";
+
+      return {
+        color: fill,
+        fillColor: fill,
+        fillOpacity: 0.22,
+        weight: 2
+      };
+    }
+
+    function setStatus(message, type) {
+      statusBox.textContent = message;
+      statusBox.className = `status ${type || ""}`.trim();
+    }
+
+    function createId() {
+      return `${Date.now()}-${Math.random().toString(16).slice(2, 8)}`;
+    }
+
+    async function updateAdminPassword() {
+      if (!adminUnlocked) {
+        setStatus("Desbloqueie o modo administrador antes de trocar a senha.", "warn");
+        return;
+      }
+
+      const password = newPasswordInput.value.trim();
+      const confirmation = confirmPasswordInput.value.trim();
+
+      if (password.length < 4) {
+        setStatus("Use uma senha com pelo menos 4 caracteres.", "warn");
+        return;
+      }
+
+      if (password !== confirmation) {
+        setStatus("A confirmação da senha não confere.", "warn");
+        return;
+      }
+
+      try {
+        await authFetch(API_ADMIN_PASSWORD_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ newPassword: password })
+        });
+        newPasswordInput.value = "";
+        confirmPasswordInput.value = "";
+        setStatus("Senha do administrador atualizada com sucesso.", "safe");
+      } catch (error) {
+        handleAuthError(error);
+      }
+    }
+
+    async function unlockAdminMode() {
+      try {
+        const response = await fetch(API_ADMIN_LOGIN_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ password: adminPasswordInput.value })
+        });
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || "Não foi possível autenticar.");
+        }
+
+        adminToken = payload.token;
+        adminUnlocked = true;
+        sessionStorage.setItem(ADMIN_SESSION_KEY, adminToken);
+        adminPasswordInput.value = "";
+        refreshAuthUi();
+        setMode("admin");
+        setStatus("Acesso do administrador liberado.", "safe");
+      } catch (error) {
+        adminUnlocked = false;
+        adminPasswordInput.value = "";
+        refreshAuthUi();
+        setStatus(error.message || "Senha incorreta. Tente novamente.", "warn");
+      }
+    }
+
+    async function restoreDefaultPassword() {
+      if (!adminUnlocked) {
+        setStatus("Desbloqueie o modo administrador antes de restaurar a senha padrão.", "warn");
+        return;
+      }
+
+      try {
+        await authFetch(API_ADMIN_PASSWORD_RESET_URL, { method: "POST" });
+        newPasswordInput.value = "";
+        confirmPasswordInput.value = "";
+        setStatus("Senha restaurada para o padrão do projeto.", "safe");
+      } catch (error) {
+        handleAuthError(error);
+      }
+    }
+
+    function lockAdminMode() {
+      adminUnlocked = false;
+      adminToken = "";
+      placementMode = null;
+      sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      refreshAuthUi();
+      setMode("user");
+      setStatus("Modo administrador bloqueado novamente.", "warn");
+    }
+
+    function refreshAuthUi() {
+      authPanel.classList.toggle("hidden", false);
+      unlockPasswordBox.classList.toggle("hidden", adminUnlocked);
+      sessionBox.classList.toggle("hidden", !adminUnlocked);
+      adminModeBtn.classList.toggle("active", currentMode === "admin" && adminUnlocked);
+      userModeBtn.classList.toggle("active", currentMode === "user");
+    }
+
+    function exportData() {
+      const blob = new Blob([JSON.stringify(dataStore, null, 2)], { type: "application/json" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "mapa-seguro-dados.json";
+      link.click();
+      URL.revokeObjectURL(link.href);
+      setStatus("Dados exportados com sucesso.", "safe");
+    }
+
+    function importData(event) {
+      const file = event.target.files[0];
+      if (!file) {
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = async () => {
+        try {
+          if (!adminUnlocked) {
+            throw new Error("Desbloqueie o modo administrador antes de importar dados.");
+          }
+          const parsed = JSON.parse(reader.result);
+          dataStore.zones = Array.isArray(parsed.zones) ? parsed.zones : [];
+          dataStore.alerts = Array.isArray(parsed.alerts) ? parsed.alerts : [];
+          renderAll();
+          const saved = await persistSharedState("Dados importados com sucesso.");
+          if (!saved) {
+            await loadSharedState();
+          }
+        } catch (error) {
+          console.error(error);
+          setStatus(error.message || "Não foi possível importar o arquivo JSON.", "warn");
+        } finally {
+          importInput.value = "";
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function loadSharedState(options = {}) {
+      if (syncInFlight) {
+        return;
+      }
+
+      syncInFlight = true;
+      try {
+        const response = await fetch(API_STATE_URL, { cache: "no-store" });
+        const payload = await response.json();
+        if (!response.ok) {
+          throw new Error(payload.error || "Não foi possível carregar o mapa compartilhado.");
+        }
+
+        if (!options.background || payload.updatedAt !== lastUpdatedAt) {
+          replaceSharedState(payload);
+          renderAll();
+        }
+      } catch (error) {
+        if (!options.background) {
+          setStatus("Não foi possível carregar o mapa compartilhado agora.", "warn");
+        }
+      } finally {
+        syncInFlight = false;
+      }
+    }
+
+    async function persistSharedState(successMessage) {
+      if (!adminUnlocked) {
+        setStatus("Entre como administrador para salvar alterações.", "warn");
+        return false;
+      }
+
+      try {
+        const payload = await authFetch(API_STATE_URL, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            zones: dataStore.zones,
+            alerts: dataStore.alerts
+          })
+        });
+        replaceSharedState(payload);
+        renderAll();
+        if (successMessage) {
+          setStatus(successMessage, "safe");
+        }
+        return true;
+      } catch (error) {
+        handleAuthError(error);
+        return false;
+      }
+    }
+
+    async function restoreAdminSession() {
+      if (!adminToken) {
+        adminUnlocked = false;
+        return;
+      }
+
+      try {
+        await authFetch(API_ADMIN_SESSION_URL, { method: "GET" });
+        adminUnlocked = true;
+      } catch (error) {
+        adminUnlocked = false;
+        adminToken = "";
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+      }
+    }
+
+    async function authFetch(url, options = {}) {
+      const headers = {
+        ...(options.headers || {}),
+        Authorization: `Bearer ${adminToken}`
+      };
+
+      const response = await fetch(url, { ...options, headers });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        const error = new Error(payload.error || "Operação não autorizada.");
+        error.status = response.status;
+        throw error;
+      }
+      return payload;
+    }
+
+    function replaceSharedState(payload) {
+      dataStore.zones = Array.isArray(payload.zones) ? payload.zones : [];
+      dataStore.alerts = Array.isArray(payload.alerts) ? payload.alerts : [];
+      lastUpdatedAt = payload.updatedAt || null;
+    }
+
+    function handleAuthError(error) {
+      if (error && error.status === 401) {
+        adminUnlocked = false;
+        adminToken = "";
+        sessionStorage.removeItem(ADMIN_SESSION_KEY);
+        refreshAuthUi();
+        setMode("user");
+        setStatus("A sessão do administrador expirou. Entre novamente para continuar.", "warn");
+        return;
+      }
+      setStatus(error.message || "Não foi possível concluir a operação.", "warn");
+    }
+
+    function cloneZones() {
+      return dataStore.zones.map((zone) => ({
+        ...zone,
+        points: zone.points.map((point) => [...point])
+      }));
+    }
+
+    function cloneAlerts() {
+      return dataStore.alerts.map((alert) => ({ ...alert }));
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+  </script>
+</body>
+</html>
